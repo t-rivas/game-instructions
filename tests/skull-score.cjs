@@ -125,6 +125,13 @@ async function visit(page, hash) {
       await fillEntry(page, 0, {bonus:20, adjustment:-10, explanation:'Optional power'});
       await fillEntry(page, 1, {bid:1, bonus:40, adjustment:10, explanation:'Documented exception'});
       check((await page.locator('#skull-preview-0').innerText()).includes('20'), 'Live preview includes the separate adjustment');
+      await page.locator('#skull-show-ranking').focus();
+      await page.keyboard.press('Enter');
+      check(await page.locator('#skull-ranking-display[open] [data-skull-total]').count() === 2, 'Full-screen ranking shows the current totals');
+      await page.keyboard.press('Escape');
+      await page.locator('.skull-standings > .skull-totals').waitFor();
+      check(await page.locator('#skull-show-ranking').evaluate(button => button === document.activeElement), 'Closing ranking restores keyboard focus');
+      check(await page.locator('#skull-bonus-0').inputValue() === '20', 'Full-screen ranking preserves the round draft');
       await page.locator('#skull-expansion-toggle').click();
       check((await page.locator('#skull-game-edition').textContent()).includes('Base box'), 'Guide expansion toggle does not reinterpret a base game');
       check(await page.locator('#skull-bonus-0').inputValue() === '20', 'Round draft survives guide switch');
@@ -194,6 +201,27 @@ async function visit(page, hash) {
         await page.locator('#skull-round-form button[type=submit]').click();
       }
       check((await page.locator('#skull-game-result').textContent()).includes('Joint winners: Player 1, Player 2, Player 3, Player 4, Player 5, Player 6, Player 7, Player 8, Player 9'), 'All nine tied players jointly win');
+      await page.locator('#skull-show-ranking').click();
+      for (const [width, height, columns] of [[320,500,1], [390,844,1], [844,390,2], [1440,900,2]]) {
+        await page.setViewportSize({width,height});
+        const display = await page.locator('#skull-ranking-display').evaluate(dialog => {
+          const body = dialog.querySelector('.skull-display-body');
+          const list = body.querySelector('.skull-totals');
+          const rect = dialog.getBoundingClientRect();
+          return {
+            coversViewport: rect.left === 0 && rect.top === 0 &&
+              Math.abs(rect.width - innerWidth) < 1 && Math.abs(rect.height - innerHeight) < 1,
+            columns: getComputedStyle(list).gridTemplateColumns.split(' ').length,
+            fitsHorizontally: body.scrollWidth === body.clientWidth,
+            rowCount: list.children.length
+          };
+        });
+        check(display.coversViewport && display.fitsHorizontally && display.columns === columns && display.rowCount === 9, `Nine-player ranking fits ${width}×${height} in ${columns} columns`);
+      }
+      await page.locator('#skull-close-ranking').click();
+      await page.locator('.skull-standings > .skull-totals').waitFor();
+      check(await page.locator('.skull-standings > .skull-totals li').count() === 9, 'Closing full-screen ranking restores the standings to the score sheet');
+      await page.setViewportSize({width:390,height:844});
       await page.locator('#skull-history-1 > summary').click();
       await page.locator('[data-skull-edit="1"]').click();
       for (const width of [320,390,844,1440]) {

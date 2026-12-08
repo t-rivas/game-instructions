@@ -230,8 +230,11 @@ function skullScoreStandings(game, summary) {
   let rank = 1;
   return `<section class="skull-standings" aria-labelledby="skull-standings-heading">
     <div class="skull-standings-heading">
-      <h3 id="skull-standings-heading">${tr('Cumulative totals', 'Totales acumulados')}</h3>
-      <p id="skull-game-result" role="status">${result}</p>
+      <div class="skull-standings-status">
+        <h3 id="skull-standings-heading">${tr('Cumulative totals', 'Totales acumulados')}</h3>
+        <p id="skull-game-result" role="status">${result}</p>
+      </div>
+      <button id="skull-show-ranking" type="button" aria-haspopup="dialog" aria-controls="skull-ranking-display">${tr('Full-screen ranking', 'Ranking a pantalla completa')}</button>
     </div>
     <ol class="skull-totals" role="list">${standings.map(({name, i, total}, index) => {
       if (index > 0 && total !== standings[index - 1].total) rank = index + 1;
@@ -241,6 +244,13 @@ function skullScoreStandings(game, summary) {
         <strong data-skull-total="${i}">${total}</strong>
       </li>`;
     }).join('')}</ol>
+    <dialog id="skull-ranking-display" class="skull-ranking-display" aria-labelledby="skull-display-title">
+      <div class="skull-display-heading">
+        <div class="skull-display-status"><h2 id="skull-display-title">${tr('Skull King ranking', 'Ranking de Skull King')}</h2></div>
+        <button id="skull-close-ranking" type="button" autofocus>${tr('Close', 'Cerrar')}</button>
+      </div>
+      <div class="skull-display-body" tabindex="0" role="region" aria-label="${tr('Cumulative totals', 'Totales acumulados')}"></div>
+    </dialog>
   </section>`;
 }
 
@@ -312,6 +322,31 @@ function refreshSkullPreview() {
   });
 }
 
+function bindSkullRanking(root) {
+  const standings = root.querySelector('.skull-standings');
+  const list = standings.querySelector('.skull-totals');
+  const result = standings.querySelector('#skull-game-result');
+  const summary = standings.querySelector('.skull-standings-status');
+  const display = standings.querySelector('#skull-ranking-display');
+  const displayStatus = display.querySelector('.skull-display-status');
+  const displayBody = display.querySelector('.skull-display-body');
+  const show = standings.querySelector('#skull-show-ranking');
+  const close = display.querySelector('#skull-close-ranking');
+
+  show.onclick = () => {
+    displayStatus.append(result);
+    displayBody.append(list);
+    display.showModal();
+    displayBody.scrollTop = 0;
+  };
+  close.onclick = () => display.close();
+  display.onclose = () => {
+    standings.insertBefore(list, display);
+    summary.append(result);
+    show.focus({preventScroll: true});
+  };
+}
+
 function bindSkullScore() {
   const root = document.getElementById('skull-score');
   if (!root) return;
@@ -339,6 +374,7 @@ function bindSkullScore() {
     };
     return;
   }
+  bindSkullRanking(root);
   const form = document.getElementById('skull-round-form');
   if (form) {
     const draft = skullScoreDraft;

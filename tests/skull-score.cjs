@@ -139,24 +139,42 @@ async function visit(page, hash) {
       await visit(page, 'skull_king/full'); await visit(page, 'coup/reference'); await visit(page, 'skull_king/reference');
       check(await page.locator('#skull-explanation-0').inputValue() === 'Optional power', 'Unfinished entries survive languages, themes and guides');
       await page.locator('#lang-en').click();
+      await page.locator('#skull-show-ranking').click();
+      await page.locator('#skull-toggle-editor').click();
+      check(await page.locator('#skull-ranking-display[open] #skull-round-form').isVisible(), 'The current round can be edited in full screen');
       await page.locator('#skull-round-form button[type=submit]').focus(); await page.keyboard.press('Enter');
+      await page.locator('#skull-ranking-display[open] .skull-totals').waitFor();
       check(await page.locator('[data-skull-total="0"]').textContent() === '20' && await page.locator('[data-skull-total="1"]').textContent() === '0', 'Keyboard save applies bonuses only to exact bids');
+      await page.locator('#skull-close-ranking').click();
+      await page.locator('#skull-score > #skull-round-form').waitFor();
       check(await page.locator('.skull-player-entry input[type=number]').evaluateAll(inputs => inputs.every(input => input.value === '0')), 'Each new round resets numeric entries to zero');
       await fillEntry(page, 0, {bid:0, tricks:0, adjustment:5, explanation:'   '});
       await fillEntry(page, 1, {bid:0, tricks:0});
       await page.locator('#skull-round-form button[type=submit]').click();
       check(await page.evaluate(() => skullScoreGame.rounds.length) === 1, 'Whitespace-only adjustment explanation blocks saving');
       await page.locator('#skull-explanation-0').fill('Exception');
-      await page.locator('#skull-history-1 > summary').click();
-      await page.locator('[data-skull-edit="1"]').click();
+      await page.locator('#skull-show-ranking').click();
+      await page.locator('#skull-toggle-editor').click();
+      await page.locator('#skull-display-round').selectOption('1');
       await page.locator('#skull-edit-cancel').click();
-      check(await page.locator('#skull-adjustment-0').inputValue() === '5', 'Cancel correction restores unfinished next round');
-      await page.locator('[data-skull-edit="1"]').click();
+      check(await page.locator('#skull-ranking-display[open] #skull-adjustment-0').inputValue() === '5', 'Cancel correction restores the unfinished next round in full screen');
+      await page.locator('#skull-display-round').selectOption('1');
       await fillEntry(page, 0, {bid:1, tricks:1, bonus:-10, adjustment:-15, explanation:'Pirate power'});
+      await page.locator('#skull-tricks-1').fill('1');
       await page.locator('#skull-round-form button[type=submit]').click();
+      check(await page.locator('#skull-ranking-display[open] #skull-score-notice').isVisible(), 'A rejected correction shows its error within the full-screen editor');
+      await page.locator('#skull-tricks-1').fill('0');
+      await page.locator('#skull-round-form button[type=submit]').click();
+      await page.locator('#skull-ranking-display[open] .skull-totals').waitFor();
       check(await page.locator('[data-skull-total="0"]').textContent() === '-5', 'Correction updates cumulative total, including negative eligible bonuses');
+      await page.locator('#skull-toggle-editor').click();
       check(await page.locator('#skull-adjustment-0').inputValue() === '5', 'Saving correction restores next-round draft');
+      await page.keyboard.press('Escape');
+      check(await page.locator('#skull-ranking-display[open] .skull-totals').isVisible(), 'Escape from the editor returns to the ranking in full screen');
+      await page.locator('#skull-close-ranking').click();
+      await page.locator('#skull-score > #skull-round-form').waitFor();
       // Make both players score -10 in round 1, then identical results in rounds 2–10.
+      await page.locator('#skull-history-1 > summary').click();
       await page.locator('[data-skull-edit="1"]').click();
       for (const player of [0,1]) await fillEntry(page, player, {bid:1, tricks:0, bonus:50, adjustment:0, explanation:''});
       await page.locator('#skull-round-form button[type=submit]').click();
@@ -170,10 +188,15 @@ async function visit(page, hash) {
       check(await page.locator('#skull-round-form').count() === 0, 'Game ends at ten rounds');
       await page.locator('#skull-history-10 > summary').click();
       check((await page.locator('#skull-history-10 td').allTextContents()).includes('-80'), 'History displays actual eight-card zero penalty in round ten');
-      await page.locator('[data-skull-edit="10"]').click();
+      await page.locator('#skull-show-ranking').click();
+      await page.locator('#skull-toggle-editor').click();
+      await page.locator('#skull-display-round').selectOption('10');
       await fillEntry(page, 0, {tricks:0, bonus:0});
       await page.locator('#skull-round-form button[type=submit]').click();
+      await page.locator('#skull-ranking-display[open] .skull-totals').waitFor();
       check((await page.locator('#skull-game-result').textContent()).includes('Winner: <Ada>'), 'Final-round correction recalculates winners');
+      await page.locator('#skull-close-ranking').click();
+      await page.locator('.skull-standings > .skull-totals').waitFor();
       check(await page.locator('[data-skull-total="0"]').textContent() === '-360', 'Final-round exact zero scores +80');
       for (const width of [320,390,844,1440]) {
         await page.setViewportSize({width,height:width===844?390:900});
@@ -202,6 +225,7 @@ async function visit(page, hash) {
       }
       check((await page.locator('#skull-game-result').textContent()).includes('Joint winners: Player 1, Player 2, Player 3, Player 4, Player 5, Player 6, Player 7, Player 8, Player 9'), 'All nine tied players jointly win');
       await page.locator('#skull-show-ranking').click();
+      const fonts = [];
       for (const [width, height, columns] of [[320,500,1], [390,844,1], [844,390,2], [1440,900,2]]) {
         await page.setViewportSize({width,height});
         const display = await page.locator('#skull-ranking-display').evaluate(dialog => {
@@ -213,11 +237,15 @@ async function visit(page, hash) {
               Math.abs(rect.width - innerWidth) < 1 && Math.abs(rect.height - innerHeight) < 1,
             columns: getComputedStyle(list).gridTemplateColumns.split(' ').length,
             fitsHorizontally: body.scrollWidth === body.clientWidth,
-            rowCount: list.children.length
+            rowCount: list.children.length,
+            nameSize: parseFloat(getComputedStyle(list.querySelector('.skull-standing-name')).fontSize),
+            scoreSize: parseFloat(getComputedStyle(list.querySelector('[data-skull-total]')).fontSize)
           };
         });
         check(display.coversViewport && display.fitsHorizontally && display.columns === columns && display.rowCount === 9, `Nine-player ranking fits ${width}×${height} in ${columns} columns`);
+        fonts.push(display);
       }
+      check(fonts.at(-1).nameSize > fonts[0].nameSize && fonts.at(-1).scoreSize > fonts[0].scoreSize, 'Names and totals scale up on a large screen');
       await page.locator('#skull-close-ranking').click();
       await page.locator('.skull-standings > .skull-totals').waitFor();
       check(await page.locator('.skull-standings > .skull-totals li').count() === 9, 'Closing full-screen ranking restores the standings to the score sheet');

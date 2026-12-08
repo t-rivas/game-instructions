@@ -823,12 +823,13 @@ main[data-focus="true"] .skull-standings > .skull-totals strong {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
 }
-.skull-display-heading, .skull-display-body {
+.skull-display-heading, .skull-display-body, .skull-display-editor {
   padding-inline: max(var(--skull-display-gutter), env(safe-area-inset-left))
                   max(var(--skull-display-gutter), env(safe-area-inset-right));
 }
 .skull-display-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -839,13 +840,21 @@ main[data-focus="true"] .skull-standings > .skull-totals strong {
 }
 .skull-ranking-display .skull-display-heading h2 {
   margin: 0;
-  font-size: clamp(1.5rem, 1rem + 2.2vw, 3.25rem);
+  font-size: clamp(1.375rem, min(1rem + 2.5vw, 1.125rem + 3dvh), 3.5rem);
 }
-.skull-display-heading button {
-  flex: none;
-  max-width: 50%;
+.skull-display-status { flex: 1 1 15rem; min-width: 0; }
+.skull-display-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
 }
-.skull-display-body {
+.skull-score #skull-toggle-editor[aria-expanded="false"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.skull-display-body, .skull-display-editor {
   padding-block: var(--skull-display-gutter) max(var(--skull-display-gutter), env(safe-area-inset-bottom));
   overflow: auto;
   overscroll-behavior: contain;
@@ -859,6 +868,7 @@ main[data-focus="true"] .skull-standings > .skull-totals strong {
   gap: clamp(6px, 1.4dvh, 14px);
 }
 .skull-display-body .skull-totals li {
+  container-type: inline-size;
   grid-template-columns: auto minmax(0, 1fr) fit-content(43%);
   gap: clamp(8px, 1.8vw, 24px);
   min-height: 44px;
@@ -872,19 +882,44 @@ main[data-focus="true"] .skull-standings > .skull-totals strong {
   background: var(--panel2);
 }
 .skull-display-body .skull-standing-rank {
-  width: clamp(1.625rem, 4.6vmin, 3rem);
-  height: clamp(1.625rem, 4.6vmin, 3rem);
-  font-size: clamp(.8rem, .7rem + .5vmin, 1.2rem);
+  width: clamp(1.625rem, min(7cqi, 5dvh), 3.25rem);
+  aspect-ratio: 1;
+  height: auto;
+  font-size: clamp(.8rem, .69rem + .85cqi, 1.3rem);
 }
 .skull-display-body .skull-standing-name {
-  font-size: clamp(1.25rem, .95rem + 1.2vmin + .6vw, 3rem);
+  font-size: clamp(1.125rem, min(.6rem + 4cqi, 1rem + 3dvh), 4rem);
 }
 .skull-display-body .skull-totals strong {
-  font-size: clamp(1.65rem, 1rem + 2.2vmin + .8vw, 4.25rem);
+  font-size: clamp(1.5rem, min(.85rem + 5.3cqi, 1.25rem + 4dvh), 5rem);
+}
+.skull-display-editor {
+  scroll-padding-block-end: 5rem;
+}
+#skull-display-editor .skull-player-entry > legend {
+  font-size: clamp(1.125rem, .95rem + 1vw, 1.9rem);
+  line-height: 1.2;
+}
+.skull-display-editor .skull-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0;
+  padding-block: 10px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+@media (max-width: 35rem) {
+  .skull-display-actions { width: 100%; }
 }
 @media (min-width: 60rem), (min-width: 42rem) and (orientation: landscape) and (max-height: 32rem) {
   .skull-display-body .skull-totals:has(> li:nth-child(7)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 72rem) {
+  .skull-display-editor .skull-entry-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .skull-history details{min-width:0;margin:12px 0;border:1px solid var(--border);border-radius:8px;padding:10px}
@@ -6779,7 +6814,7 @@ function skullScoreRoundForm() {
       ${skullBonusPicker(entry, i)}
       <label>${tr('Extra capture points (+ or −)', 'Puntos de captura adicionales (+ o −)')}<input id="skull-bonus-${i}" data-skull-field="bonus" data-skull-player="${i}" type="number" step="1" required value="${escapeHTML(entry.bonus)}" aria-describedby="skull-bonus-note skull-bonus-status-${i}"></label>
       <p id="skull-bonus-status-${i}" class="skull-hint" aria-live="polite"></p>
-      <details class="score-help" id="skull-adjustments-${i}" ${Number(entry.adjustment)!==0?'open':''}><summary>${tr('Special power / manual adjustment', 'Poder especial / ajuste manual')}</summary>
+      <details class="score-help" id="skull-adjustments-${i}" ${Number(entry.adjustment)!==0?'open':''}><summary>${tr('Manual score adjustment', 'Ajuste manual de puntos')}</summary>
         <label>${tr('Manual adjustment (signed)', 'Ajuste manual (con signo)')}<input id="skull-adjustment-${i}" data-skull-field="adjustment" data-skull-player="${i}" type="number" step="1" required value="${escapeHTML(entry.adjustment)}"></label>
         <label>${tr('Adjustment explanation', 'Explicación del ajuste')}<input id="skull-explanation-${i}" data-skull-field="explanation" data-skull-player="${i}" type="text" value="${escapeHTML(entry.explanation)}"${Number(entry.adjustment)!==0?' required':''}></label>
       </details>
@@ -6809,6 +6844,8 @@ function skullScoreStandings(game, summary) {
   const result = summary.finished
     ? `${summary.winners.length > 1 ? tr('Joint winners', 'Ganadores conjuntos') : tr('Winner', 'Ganador')}: ${escapeHTML(winnerNames)} · ${highest} ${tr('points after round 10.', 'puntos tras la ronda 10.')}`
     : `${game.rounds.length} / 10 ${tr('rounds saved', 'rondas guardadas')}`;
+  const draftRound = skullScoreDraft?.round;
+  const canPickRound = game.rounds.length && (!draftRound || draftRound > game.rounds.length);
 
   let rank = 1;
   return `<section class="skull-standings" aria-labelledby="skull-standings-heading">
@@ -6829,10 +6866,19 @@ function skullScoreStandings(game, summary) {
     }).join('')}</ol>
     <dialog id="skull-ranking-display" class="skull-ranking-display" aria-labelledby="skull-display-title">
       <div class="skull-display-heading">
-        <div class="skull-display-status"><h2 id="skull-display-title">${tr('Skull King ranking', 'Ranking de Skull King')}</h2></div>
-        <button id="skull-close-ranking" type="button" autofocus>${tr('Close', 'Cerrar')}</button>
+        <div class="skull-display-status"><h2 id="skull-display-title" tabindex="-1">${tr('Skull King ranking', 'Ranking de Skull King')}</h2></div>
+        <div class="skull-display-actions">
+          <button id="skull-toggle-editor" type="button" aria-controls="skull-display-editor" aria-expanded="false">${tr('Edit scores', 'Editar puntos')}</button>
+          <button id="skull-close-ranking" type="button" autofocus>${tr('Close', 'Cerrar')}</button>
+        </div>
       </div>
       <div class="skull-display-body" tabindex="0" role="region" aria-label="${tr('Cumulative totals', 'Totales acumulados')}"></div>
+      <div id="skull-display-editor" class="skull-display-editor" hidden>
+        ${canPickRound ? `<label class="skull-cards-label">${tr('Round to edit', 'Ronda para editar')}<select id="skull-display-round">
+          ${draftRound ? `<option value="${draftRound}">${tr('Round', 'Ronda')} ${draftRound} · ${tr('in progress', 'en curso')}</option>` : `<option value="" disabled selected>${tr('Choose a saved round', 'Elige una ronda guardada')}</option>`}
+          ${[...game.rounds].reverse().map(({round}) => `<option value="${round}">${tr('Round', 'Ronda')} ${round}</option>`).join('')}
+        </select></label>` : ''}
+      </div>
     </dialog>
   </section>`;
 }
@@ -6905,7 +6951,7 @@ function refreshSkullPreview() {
   });
 }
 
-function bindSkullRanking(root) {
+function bindSkullRanking(root, editSavedRound) {
   const standings = root.querySelector('.skull-standings');
   const list = standings.querySelector('.skull-totals');
   const result = standings.querySelector('#skull-game-result');
@@ -6913,28 +6959,72 @@ function bindSkullRanking(root) {
   const display = standings.querySelector('#skull-ranking-display');
   const displayStatus = display.querySelector('.skull-display-status');
   const displayBody = display.querySelector('.skull-display-body');
+  const editor = display.querySelector('#skull-display-editor');
+  const roundPicker = editor.querySelector('#skull-display-round');
+  const form = root.querySelector('#skull-round-form');
+  const notice = root.querySelector('#skull-score-notice');
   const show = standings.querySelector('#skull-show-ranking');
+  const toggle = display.querySelector('#skull-toggle-editor');
   const close = display.querySelector('#skull-close-ranking');
 
-  show.onclick = () => {
+  const showEditor = (editing) => {
+    displayBody.hidden = editing;
+    editor.hidden = !editing;
+    toggle.setAttribute('aria-expanded', String(editing));
+    toggle.textContent = editing ? tr('View ranking', 'Ver ranking') : tr('Edit scores', 'Editar puntos');
+  };
+  const open = (editing = false) => {
     displayStatus.append(result);
     displayBody.append(list);
+    editor.append(notice);
+    if (form) editor.append(form);
+    showEditor(editing);
     display.showModal();
     displayBody.scrollTop = 0;
+    editor.scrollTop = 0;
+  };
+  show.onclick = () => open();
+  toggle.onclick = () => {
+    const editing = editor.hidden;
+    showEditor(editing);
+    if (editing) (roundPicker || form?.querySelector('h3'))?.focus({preventScroll: true});
+  };
+  if (roundPicker) roundPicker.onchange = () => {
+    const round = Number(roundPicker.value);
+    if (skullScoreGame.rounds[round - 1]) editSavedRound(round, true);
+  };
+  display.oncancel = event => {
+    if (editor.hidden) return;
+    event.preventDefault();
+    showEditor(false);
+    toggle.focus({preventScroll: true});
   };
   close.onclick = () => display.close();
   display.onclose = () => {
     standings.insertBefore(list, display);
     summary.append(result);
+    root.querySelector('.scoreboard-heading').after(notice);
+    if (form) standings.after(form);
     show.focus({preventScroll: true});
   };
+  return open;
 }
 
-function bindSkullScore() {
+function bindSkullScore(rankingView) {
   const root = document.getElementById('skull-score');
   if (!root) return;
   bindScoreRecovery(root, persistSkullScore);
-  const redraw = (focus = 'skull-round-heading') => {persistSkullScore(); refreshScorePanel('skull-score', skullScoreView, bindSkullScore, focus);};
+  const redraw = (focus = 'skull-round-heading', keepEditing = false) => {
+    const rankingOpen = root.querySelector('#skull-ranking-display')?.open;
+    persistSkullScore();
+    if (!rankingOpen) {
+      refreshScorePanel('skull-score', skullScoreView, bindSkullScore, focus);
+      return;
+    }
+    const view = keepEditing ? 'editor' : 'ranking';
+    const target = keepEditing ? (skullScoreDraft ? focus : 'skull-display-round') : 'skull-display-title';
+    refreshScorePanel('skull-score', skullScoreView, () => bindSkullScore(view), target);
+  };
   root.addEventListener('invalid', event => {
     const details = event.target.closest('details');
     if (details) details.open = true;
@@ -6957,7 +7047,14 @@ function bindSkullScore() {
     };
     return;
   }
-  bindSkullRanking(root);
+  const editSavedRound = (round, keepEditing = false) => {
+    if (skullScoreDraft && skullScoreDraft.round > skullScoreGame.rounds.length) skullScorePending = skullScoreDraft;
+    skullScoreDraft = reopenSkullRound(skullScoreGame.rounds[round - 1]);
+    skullScoreNotice = '';
+    redraw('skull-round-heading', keepEditing);
+    if (!keepEditing) document.getElementById('skull-round-heading').scrollIntoView({block:'center', behavior:'instant'});
+  };
+  const openRanking = bindSkullRanking(root, editSavedRound);
   const form = document.getElementById('skull-round-form');
   if (form) {
     const draft = skullScoreDraft;
@@ -6988,16 +7085,11 @@ function bindSkullScore() {
     };
     document.getElementById('skull-edit-cancel')?.addEventListener('click', () => {
       skullScoreDraft = skullScorePending || (skullScoreGame.rounds.length < 10 ? skullRoundDraft() : null);
-      skullScorePending = null; skullScoreNotice = ''; redraw();
+      skullScorePending = null; skullScoreNotice = ''; redraw('skull-round-heading', true);
     });
     refreshSkullPreview();
   }
-  root.querySelectorAll('[data-skull-edit]').forEach(button => {button.onclick = () => {
-    if (skullScoreDraft && skullScoreDraft.round > skullScoreGame.rounds.length) skullScorePending = skullScoreDraft;
-    const row = skullScoreGame.rounds[Number(button.dataset.skullEdit) - 1];
-    skullScoreDraft = reopenSkullRound(row);
-    skullScoreNotice = ''; redraw(); document.getElementById('skull-round-heading').scrollIntoView({block:'center', behavior:'instant'});
-  };});
+  root.querySelectorAll('[data-skull-edit]').forEach(button => {button.onclick = () => editSavedRound(Number(button.dataset.skullEdit));});
   document.getElementById('skull-undo-round')?.addEventListener('click', () => {
     const row = skullScoreGame.rounds.pop();
     if (!row) return;
@@ -7009,6 +7101,7 @@ function bindSkullScore() {
     skullScoreSetup = {count: skullScoreGame.setup.players.length, names: [...skullScoreGame.setup.players, ...Array(9 - skullScoreGame.setup.players.length).fill('')]};
     skullScoreGame = null; skullScoreDraft = null; skullScorePending = null; skullScoreNotice = ''; redraw('skull-player-count');
   };
+  if (rankingView) openRanking(rankingView === 'editor');
 }
 
 'use strict';

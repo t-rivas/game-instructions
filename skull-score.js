@@ -216,6 +216,34 @@ function skullScoreHistory() {
     }).join('')}</tbody></table></div><button type="button" data-skull-edit="${row.round}">${tr('Edit round', 'Editar ronda')} ${row.round}</button></details>`).join('')}</div>`;
 }
 
+function skullScoreStandings(game, summary) {
+  const standings = game.setup.players
+    .map((name, i) => ({name, i, total: summary.totals[i]}))
+    .sort((a, b) => b.total - a.total);
+  const highest = standings[0].total;
+  const hasLeader = highest > standings.at(-1).total;
+  const winnerNames = summary.winners.map(i => game.setup.players[i]).join(', ');
+  const result = summary.finished
+    ? `${summary.winners.length > 1 ? tr('Joint winners', 'Ganadores conjuntos') : tr('Winner', 'Ganador')}: ${escapeHTML(winnerNames)} · ${highest} ${tr('points after round 10.', 'puntos tras la ronda 10.')}`
+    : `${game.rounds.length} / 10 ${tr('rounds saved', 'rondas guardadas')}`;
+
+  let rank = 1;
+  return `<section class="skull-standings" aria-labelledby="skull-standings-heading">
+    <div class="skull-standings-heading">
+      <h3 id="skull-standings-heading">${tr('Cumulative totals', 'Totales acumulados')}</h3>
+      <p id="skull-game-result" role="status">${result}</p>
+    </div>
+    <ol class="skull-totals" role="list">${standings.map(({name, i, total}, index) => {
+      if (index > 0 && total !== standings[index - 1].total) rank = index + 1;
+      return `<li${rank === 1 && hasLeader ? ' class="skull-standing-leader"' : ''}>
+        <span class="skull-standing-rank"><span class="score-visually-hidden">${tr('Rank', 'Puesto')} </span>${rank}</span>
+        <span class="skull-standing-name">${escapeHTML(name)}</span>
+        <strong data-skull-total="${i}">${total}</strong>
+      </li>`;
+    }).join('')}</ol>
+  </section>`;
+}
+
 function skullScoreView() {
   let body;
   if (!skullScoreGame) {
@@ -232,10 +260,8 @@ function skullScoreView() {
   } else {
     const game = skullScoreGame;
     const summary = skullGameSummary(game);
-    const winnerNames = summary.winners.map(i => game.setup.players[i]).join(', ');
-    body = `<p id="skull-game-edition">${tr('This game:', 'Esta partida:')} <strong>${game.setup.expansion ? tr('Base + Expansion Pack', 'Caja base + paquete de expansión') : tr('Base box', 'Caja base')}</strong> · ${tr(...skullModes[game.setup.mode].slice(0, 2))}${game.setup.keepCards ? ' · ' + tr('Full card points on missed bids', 'Puntos de cartas completos al fallar') : ''} · ${game.setup.players.length} ${tr('scored players', 'jugadores con puntuación')}. ${tr('Guide switches do not change this game.', 'Los cambios de la guía no cambian esta partida.')}</p>
-      <p id="skull-game-result" role="status">${summary.finished ? `${summary.winners.length > 1 ? tr('Joint winners', 'Ganadores conjuntos') : tr('Winner', 'Ganador')}: ${escapeHTML(winnerNames)} · ${Math.max(...summary.totals)} ${tr('points after round 10.', 'puntos tras la ronda 10.')}` : `${game.rounds.length} / 10 ${tr('rounds saved. Highest total after round 10 wins; tied leaders win jointly.', 'rondas guardadas. Gana el mayor total tras la ronda 10; quienes empaten arriba ganan conjuntamente.')}`}</p>
-      <h3>${tr('Cumulative totals', 'Totales acumulados')}</h3><ol class="skull-totals">${game.setup.players.map((name, i) => `<li><span>${escapeHTML(name)}</span><strong data-skull-total="${i}">${summary.totals[i]}</strong></li>`).join('')}</ol>
+    body = `<p id="skull-game-edition">${tr('This game:', 'Esta partida:')} <strong>${game.setup.expansion ? tr('Base + Expansion Pack', 'Caja base + paquete de expansión') : tr('Base box', 'Caja base')}</strong> · ${tr(...skullModes[game.setup.mode].slice(0, 2))}${game.setup.keepCards ? ' · ' + tr('Full card points on missed bids', 'Puntos de cartas completos al fallar') : ''} · ${game.setup.players.length} ${tr('scored players', 'jugadores con puntuación')}. <span class="skull-edition-note">${tr('Guide switches do not change this game.', 'Los cambios de la guía no cambian esta partida.')}</span></p>
+      ${skullScoreStandings(game, summary)}
       ${skullScoreRoundForm()}${game.rounds.length ? `<button type="button" id="skull-undo-round">${tr('Undo last round', 'Deshacer última ronda')}</button>` : ''}${skullScoreHistory()}`;
   }
   return `<section id="skull-score" class="skull-score" aria-labelledby="skull-score-heading"><div class="scoreboard-heading"><h2 id="skull-score-heading" tabindex="-1">${tr('Skull King score sheet', 'Planilla de puntos de Skull King')}</h2>${skullScoreGame ? `<button id="skull-new-game" type="button">${tr('Reset · edit players', 'Reiniciar · editar jugadores')}</button>` : ''}</div>

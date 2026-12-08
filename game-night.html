@@ -706,9 +706,100 @@ html[data-game=coup] .content :is(.lesson-copy h3,.section-tools h2,.practice-fo
 .skull-breakdown dd{margin:3px 0 0;font-size:18px;font-weight:650}
 .skull-score [id^=skull-preview-]{font-size:13px;margin-top:12px}
 .skull-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-.skull-totals{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.skull-totals li{display:flex;justify-content:space-between;gap:10px;padding:12px;background:var(--panel2);border-radius:8px;min-width:0}
-.skull-totals strong{font-variant-numeric:tabular-nums}
+.skull-standings {
+  margin-block: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--theme-radius, 12px);
+  background: var(--bg);
+}
+.skull-standings-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 14px clamp(12px, 2.2vw, 28px);
+}
+.skull-standings-heading h3 { margin: 0; }
+.skull-standings-heading #skull-game-result {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.skull-totals {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skull-totals li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) fit-content(43%);
+  align-items: center;
+  gap: clamp(8px, 1.8vw, 24px);
+  min-width: 0;
+  padding: 8px clamp(12px, 2.2vw, 28px);
+  border-top: 1px solid var(--border);
+}
+.skull-totals li:last-child {
+  border-radius: 0 0 calc(var(--theme-radius, 12px) - 1px) calc(var(--theme-radius, 12px) - 1px);
+}
+.skull-standing-rank {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.skull-standing-name {
+  font-weight: 700;
+  line-height: 1.15;
+}
+.skull-totals strong {
+  min-width: 0;
+  text-align: end;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.skull-totals .skull-standing-leader {
+  background: var(--panel2);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.skull-standing-leader .skull-standing-rank {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.skull-standing-leader strong { color: var(--accent); }
+main[data-focus="true"] #skull-game-edition {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+main[data-focus="true"] .skull-edition-note { display: none; }
+main[data-focus="true"] .skull-score .skull-standings-heading h3 {
+  font-size: clamp(1.125rem, .95rem + .8vw, 1.625rem);
+}
+main[data-focus="true"] .skull-totals li {
+  min-height: 60px;
+  padding-block: clamp(9px, 1.05vw, 14px);
+}
+main[data-focus="true"] .skull-standing-name,
+main[data-focus="true"] .skull-score .skull-player-entry > legend {
+  font-size: clamp(1.375rem, 1.03rem + 1.5vw, 2.25rem);
+  line-height: 1.15;
+  font-weight: 700;
+}
+main[data-focus="true"] .skull-totals strong {
+  font-size: clamp(1.75rem, 1.25rem + 2.4vw, 3rem);
+}
 .skull-history details{min-width:0;margin:12px 0;border:1px solid var(--border);border-radius:8px;padding:10px}
 .skull-history summary{min-height:44px;cursor:pointer;padding:10px 0;font-size:14px;font-weight:650}
 .skull-table-scroll{max-width:100%;overflow-x:auto;margin-bottom:12px}
@@ -716,8 +807,7 @@ html[data-game=coup] .content :is(.lesson-copy h3,.section-tools h2,.practice-fo
 .skull-score caption{text-align:left;margin:8px 0;color:var(--muted)}
 .skull-score th,.skull-score td{padding:8px;text-align:left;border-bottom:1px solid var(--border);min-width:80px;max-width:240px;overflow-wrap:anywhere}
 #skull-score-notice:empty{display:none}
-#skull-game-result{padding:12px;border-left:3px solid var(--accent);background:var(--panel2)}
-@media(max-width:600px){.skull-score{padding:14px}.skull-entry-grid{grid-template-columns:1fr}.skull-name-grid{gap:10px}.skull-totals li{flex-direction:column}}
+@media(max-width:600px){.skull-score{padding:14px}.skull-entry-grid{grid-template-columns:1fr}.skull-name-grid{gap:10px}}
 @media print{.skull-score{display:none!important}}
 .skull-score .skull-house-rule{flex-direction:row;align-items:center;min-height:44px}
 .skull-score .skull-house-rule input{width:20px;height:20px;min-height:20px;flex:none}
@@ -6622,6 +6712,34 @@ function skullScoreHistory() {
     }).join('')}</tbody></table></div><button type="button" data-skull-edit="${row.round}">${tr('Edit round', 'Editar ronda')} ${row.round}</button></details>`).join('')}</div>`;
 }
 
+function skullScoreStandings(game, summary) {
+  const standings = game.setup.players
+    .map((name, i) => ({name, i, total: summary.totals[i]}))
+    .sort((a, b) => b.total - a.total);
+  const highest = standings[0].total;
+  const hasLeader = highest > standings.at(-1).total;
+  const winnerNames = summary.winners.map(i => game.setup.players[i]).join(', ');
+  const result = summary.finished
+    ? `${summary.winners.length > 1 ? tr('Joint winners', 'Ganadores conjuntos') : tr('Winner', 'Ganador')}: ${escapeHTML(winnerNames)} · ${highest} ${tr('points after round 10.', 'puntos tras la ronda 10.')}`
+    : `${game.rounds.length} / 10 ${tr('rounds saved', 'rondas guardadas')}`;
+
+  let rank = 1;
+  return `<section class="skull-standings" aria-labelledby="skull-standings-heading">
+    <div class="skull-standings-heading">
+      <h3 id="skull-standings-heading">${tr('Cumulative totals', 'Totales acumulados')}</h3>
+      <p id="skull-game-result" role="status">${result}</p>
+    </div>
+    <ol class="skull-totals" role="list">${standings.map(({name, i, total}, index) => {
+      if (index > 0 && total !== standings[index - 1].total) rank = index + 1;
+      return `<li${rank === 1 && hasLeader ? ' class="skull-standing-leader"' : ''}>
+        <span class="skull-standing-rank"><span class="score-visually-hidden">${tr('Rank', 'Puesto')} </span>${rank}</span>
+        <span class="skull-standing-name">${escapeHTML(name)}</span>
+        <strong data-skull-total="${i}">${total}</strong>
+      </li>`;
+    }).join('')}</ol>
+  </section>`;
+}
+
 function skullScoreView() {
   let body;
   if (!skullScoreGame) {
@@ -6638,10 +6756,8 @@ function skullScoreView() {
   } else {
     const game = skullScoreGame;
     const summary = skullGameSummary(game);
-    const winnerNames = summary.winners.map(i => game.setup.players[i]).join(', ');
-    body = `<p id="skull-game-edition">${tr('This game:', 'Esta partida:')} <strong>${game.setup.expansion ? tr('Base + Expansion Pack', 'Caja base + paquete de expansión') : tr('Base box', 'Caja base')}</strong> · ${tr(...skullModes[game.setup.mode].slice(0, 2))}${game.setup.keepCards ? ' · ' + tr('Full card points on missed bids', 'Puntos de cartas completos al fallar') : ''} · ${game.setup.players.length} ${tr('scored players', 'jugadores con puntuación')}. ${tr('Guide switches do not change this game.', 'Los cambios de la guía no cambian esta partida.')}</p>
-      <p id="skull-game-result" role="status">${summary.finished ? `${summary.winners.length > 1 ? tr('Joint winners', 'Ganadores conjuntos') : tr('Winner', 'Ganador')}: ${escapeHTML(winnerNames)} · ${Math.max(...summary.totals)} ${tr('points after round 10.', 'puntos tras la ronda 10.')}` : `${game.rounds.length} / 10 ${tr('rounds saved. Highest total after round 10 wins; tied leaders win jointly.', 'rondas guardadas. Gana el mayor total tras la ronda 10; quienes empaten arriba ganan conjuntamente.')}`}</p>
-      <h3>${tr('Cumulative totals', 'Totales acumulados')}</h3><ol class="skull-totals">${game.setup.players.map((name, i) => `<li><span>${escapeHTML(name)}</span><strong data-skull-total="${i}">${summary.totals[i]}</strong></li>`).join('')}</ol>
+    body = `<p id="skull-game-edition">${tr('This game:', 'Esta partida:')} <strong>${game.setup.expansion ? tr('Base + Expansion Pack', 'Caja base + paquete de expansión') : tr('Base box', 'Caja base')}</strong> · ${tr(...skullModes[game.setup.mode].slice(0, 2))}${game.setup.keepCards ? ' · ' + tr('Full card points on missed bids', 'Puntos de cartas completos al fallar') : ''} · ${game.setup.players.length} ${tr('scored players', 'jugadores con puntuación')}. <span class="skull-edition-note">${tr('Guide switches do not change this game.', 'Los cambios de la guía no cambian esta partida.')}</span></p>
+      ${skullScoreStandings(game, summary)}
       ${skullScoreRoundForm()}${game.rounds.length ? `<button type="button" id="skull-undo-round">${tr('Undo last round', 'Deshacer última ronda')}</button>` : ''}${skullScoreHistory()}`;
   }
   return `<section id="skull-score" class="skull-score" aria-labelledby="skull-score-heading"><div class="scoreboard-heading"><h2 id="skull-score-heading" tabindex="-1">${tr('Skull King score sheet', 'Planilla de puntos de Skull King')}</h2>${skullScoreGame ? `<button id="skull-new-game" type="button">${tr('Reset · edit players', 'Reiniciar · editar jugadores')}</button>` : ''}</div>

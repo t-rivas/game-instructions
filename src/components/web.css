@@ -466,6 +466,9 @@ main[data-focus="true"] .play-toolbar {
 main[data-focus="true"][data-has-play-tool="true"] #table-sheet {
   display: none;
 }
+main[data-focus="true"][data-help="false"]:has(.skull-standings) .guide-option-disclosure {
+  display: none;
+}
 main[data-focus="true"] .active-table-tool {
   margin: 0;
   padding: 0;
@@ -487,7 +490,7 @@ main[data-focus="true"] .chess-clock-player {
   min-height: 220px;
 }
 main[data-focus="true"]
-  :is(.truco-total strong, .moth-totals strong, .skull-totals strong) {
+  :is(.truco-total strong, .moth-totals strong) {
   font-size: clamp(32px, 5vw, 56px);
   font-variant-numeric: tabular-nums;
 }

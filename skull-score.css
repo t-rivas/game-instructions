@@ -26,14 +26,14 @@
 .skull-standings-heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: 8px 16px;
   padding: 14px clamp(12px, 2.2vw, 28px);
 }
 .skull-standings-heading h3 { margin: 0; }
-.skull-standings-heading #skull-game-result {
-  margin: 0;
+.skull-standings #skull-game-result {
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
@@ -98,18 +98,105 @@ main[data-focus="true"] .skull-edition-note { display: none; }
 main[data-focus="true"] .skull-score .skull-standings-heading h3 {
   font-size: clamp(1.125rem, .95rem + .8vw, 1.625rem);
 }
-main[data-focus="true"] .skull-totals li {
+main[data-focus="true"] .skull-standings > .skull-totals li {
   min-height: 60px;
   padding-block: clamp(9px, 1.05vw, 14px);
 }
-main[data-focus="true"] .skull-standing-name,
+main[data-focus="true"] .skull-standings > .skull-totals .skull-standing-name,
 main[data-focus="true"] .skull-score .skull-player-entry > legend {
   font-size: clamp(1.375rem, 1.03rem + 1.5vw, 2.25rem);
   line-height: 1.15;
   font-weight: 700;
 }
-main[data-focus="true"] .skull-totals strong {
+main[data-focus="true"] .skull-standings > .skull-totals strong {
   font-size: clamp(1.75rem, 1.25rem + 2.4vw, 3rem);
+}
+:is(body, main[data-focus="true"]):has(.skull-ranking-display[open]) {
+  overflow: hidden;
+}
+.skull-ranking-display {
+  --skull-display-gutter: clamp(10px, 2.4vw, 36px);
+  position: fixed;
+  inset: var(--visible-top, 0px) 0 auto;
+  width: 100%;
+  height: var(--visible-height, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.skull-ranking-display[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.skull-display-heading, .skull-display-body {
+  padding-inline: max(var(--skull-display-gutter), env(safe-area-inset-left))
+                  max(var(--skull-display-gutter), env(safe-area-inset-right));
+}
+.skull-display-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: max(12px, env(safe-area-inset-top)) clamp(10px, 2dvh, 24px);
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  background-image: var(--theme-pattern);
+}
+.skull-ranking-display .skull-display-heading h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 1rem + 2.2vw, 3.25rem);
+}
+.skull-display-heading button {
+  flex: none;
+  max-width: 50%;
+}
+.skull-display-body {
+  padding-block: var(--skull-display-gutter) max(var(--skull-display-gutter), env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.skull-display-body:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.skull-display-body .skull-totals {
+  min-height: 100%;
+  gap: clamp(6px, 1.4dvh, 14px);
+}
+.skull-display-body .skull-totals li {
+  grid-template-columns: auto minmax(0, 1fr) fit-content(43%);
+  gap: clamp(8px, 1.8vw, 24px);
+  min-height: 44px;
+  padding: clamp(5px, 1.05dvh, 14px) clamp(9px, 2vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: var(--theme-radius, 9px);
+  background: var(--panel);
+}
+.skull-display-body .skull-totals .skull-standing-leader {
+  border-color: var(--accent);
+  background: var(--panel2);
+}
+.skull-display-body .skull-standing-rank {
+  width: clamp(1.625rem, 4.6vmin, 3rem);
+  height: clamp(1.625rem, 4.6vmin, 3rem);
+  font-size: clamp(.8rem, .7rem + .5vmin, 1.2rem);
+}
+.skull-display-body .skull-standing-name {
+  font-size: clamp(1.25rem, .95rem + 1.2vmin + .6vw, 3rem);
+}
+.skull-display-body .skull-totals strong {
+  font-size: clamp(1.65rem, 1rem + 2.2vmin + .8vw, 4.25rem);
+}
+@media (min-width: 60rem), (min-width: 42rem) and (orientation: landscape) and (max-height: 32rem) {
+  .skull-display-body .skull-totals:has(> li:nth-child(7)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .skull-history details{min-width:0;margin:12px 0;border:1px solid var(--border);border-radius:8px;padding:10px}
 .skull-history summary{min-height:44px;cursor:pointer;padding:10px 0;font-size:14px;font-weight:650}
